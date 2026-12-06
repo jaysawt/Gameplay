@@ -1,0 +1,20 @@
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Local runtime cache & temporary logs
+data/cache.json
+*.log
+test_step2.txt
+install_log.txt
+
+# IDE / OS files
+.vscode/
+.DS_Store
+Thumbs.db
