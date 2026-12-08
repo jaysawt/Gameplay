@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login • ProFootball Betting Analytics</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body class="min-h-screen flex items-center justify-center relative overflow-hidden bg-[#0b0f19] text-gray-100 px-4">
+
+    <div class="absolute -top-40 -left-40 w-96 h-96 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-40 -right-40 w-96 h-96 bg-emerald-600/15 rounded-full blur-3xl pointer-events-none"></div>
+
+    <div class="w-full max-w-md z-10">
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-emerald-500 p-0.5 shadow-lg shadow-indigo-500/25 mb-4">
+                <div class="w-full h-full bg-[#111827] rounded-[14px] flex items-center justify-center text-3xl">
+                    ⚽
+                </div>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                ProFootball <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-emerald-400">Analytics</span>
+            </h1>
+            <p class="text-sm text-gray-400 mt-2">
+                European Leagues Standings • 48h Poisson Predictor • Value Bet Engine
+            </p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-7 sm:p-8 border border-white/10">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h2 class="text-lg font-bold text-white">Analyst Access Gate</h2>
+                    <p class="text-xs text-gray-400 mt-0.5">Code-matched username authentication (No DB)</p>
+                </div>
+                <span class="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    Local Mode
+                </span>
+            </div>
+
+            {% if error %}
+            <div class="mb-5 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-start gap-3">
+                <span class="text-rose-400 text-lg leading-none mt-0.5">⚠️</span>
+                <p class="text-xs font-medium text-rose-300 leading-relaxed">{{ error }}</p>
+            </div>
+            {% endif %}
+
+            <form action="/login" method="POST" class="space-y-5">
+                <div>
+                    <label for="username" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-2">
+                        Authorized Username Code
+                    </label>
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        required
+                        autofocus
+                        autocomplete="off"
+                        placeholder="Enter your username (e.g. jayes)"
+                        class="w-full px-4 py-3 rounded-xl bg-gray-900/90 border border-gray-700/80 text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
+                    />
+                </div>
+
+                <button
+                    type="submit"
+                    class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white font-semibold text-sm shadow-lg shadow-indigo-600/25 transition duration-200 flex items-center justify-center gap-2"
+                >
+                    <span>Unlock Admin Panel</span>
+                    <span>→</span>
+                </button>
+            </form>
+
+            <div class="mt-6 pt-5 border-t border-white/10">
+                <p class="text-[11px] text-gray-400 mb-2.5 font-medium">
+                    Quick-fill authorized code usernames:
+                </p>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="document.getElementById('username').value='Jayesh'" class="px-3 py-1.5 rounded-lg bg-gray-800/80 hover:bg-indigo-500/20 border border-gray-700 hover:border-indigo-500/40 text-xs font-mono text-gray-300 hover:text-indigo-300 transition">Jayesh</button>
+                </div>
+            </div>
+        </div>
+
+        <p class="text-center text-xs text-gray-500 mt-6">
+            100% Free Live Data • England • Spain • Italy • Germany • Turkey • Netherlands
+        </p>
+    </div>
+
+</body>
+</html>

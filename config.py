@@ -18,7 +18,7 @@ SETTINGS_FILE = DATA_DIR / "settings.json"
 # Security / Login Configuration (No Database - Matched against code/settings)
 SECRET_KEY = os.environ.get("FOOTBALL_APP_SECRET", "pro-football-analytics-secret-key-2026")
 DEFAULT_ALLOWED_USERS = [
-    "jayesh",
+    "Jayesh",
     "Harish",
     "Gambler",
 ]
