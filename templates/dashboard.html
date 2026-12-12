@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Panel • ProFootball Betting Analytics</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body class="min-h-screen bg-[#0b0f19] text-gray-100 flex flex-col lg:flex-row">
+
+    <aside class="w-full lg:w-72 bg-[#111827] border-b lg:border-b-0 lg:border-r border-white/10 flex-shrink-0 flex flex-col justify-between lg:min-h-screen lg:sticky lg:top-0">
+        <div>
+            <div class="p-5 border-b border-white/10 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center text-xl shadow-md shadow-indigo-500/20">
+                        ⚽
+                    </div>
+                    <div>
+                        <h1 class="font-extrabold text-base tracking-tight text-white leading-none">
+                            ProFootball <span class="text-indigo-400">AI</span>
+                        </h1>
+                        <span class="text-[11px] text-emerald-400 font-medium">Admin Analytics Suite</span>
+                    </div>
+                </div>
+                <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                    v1.0
+                </span>
+            </div>
+
+            <div class="p-3">
+                <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2">
+                    Prediction Modules
+                </p>
+                <nav class="space-y-1">
+                    <button onclick="switchModule('analyse')" id="nav-module-analyse" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-gray-300 hover:text-white hover:bg-white/5 transition">
+                        <span class="flex items-center gap-2.5"><span>🔮</span><span>Analyse (48h Predictor)</span></span>
+                        <span id="sidebar-48h-badge" class="px-2 py-0.5 text-[10px] rounded-full bg-indigo-500/20 text-indigo-300 font-bold">Live</span>
+                    </button>
+                    <button onclick="switchModule('bankers')" id="nav-module-bankers" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-gray-300 hover:text-white hover:bg-white/5 transition">
+                        <span class="flex items-center gap-2.5"><span>🔥</span><span>Value Bets / Bankers</span></span>
+                        <span id="sidebar-bankers-badge" class="px-2 py-0.5 text-[10px] rounded-full bg-emerald-500/20 text-emerald-300 font-bold">Top</span>
+                    </button>
+                    <button onclick="switchModule('simulator')" id="nav-module-simulator" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-gray-300 hover:text-white hover:bg-white/5 transition">
+                        <span class="flex items-center gap-2.5"><span>⚔️</span><span>H2H Match Simulator</span></span>
+                    </button>
+                    <button onclick="switchModule('watchlist')" id="nav-module-watchlist" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-gray-300 hover:text-white hover:bg-white/5 transition">
+                        <span class="flex items-center gap-2.5"><span>📋</span><span>Bet Slip / Watchlist</span></span>
+                        <span id="sidebar-watchlist-count" class="px-2 py-0.5 text-[10px] rounded-full bg-amber-500/20 text-amber-300 font-bold">0</span>
+                    </button>
+                    <button onclick="switchModule('admin')" id="nav-module-admin" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-gray-300 hover:text-white hover:bg-white/5 transition">
+                        <span class="flex items-center gap-2.5"><span>⚙️</span><span>Admin Panel Settings</span></span>
+                    </button>
+                </nav>
+            </div>
+
+
+            <div class="p-3 pt-1">
+                <div class="flex items-center justify-between px-3 mb-2">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Top European Leagues</p>
+                    <span class="text-[10px] text-gray-500">Standings</span>
+                </div>
+                <nav class="space-y-1" id="sidebar-leagues-nav">
+                    {% for lid, lmeta in leagues.items() %}
+                    <button onclick="selectLeagueStandings('{{ lid }}')" id="nav-league-{{ lid }}" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium text-gray-300 hover:text-white hover:bg-white/5 transition">
+                        <span class="flex items-center gap-2.5 truncate">
+                            <span class="text-base">{{ lmeta.flag }}</span>
+                            <span class="truncate">{{ lmeta.country }} • <strong class="font-semibold text-white">{{ lmeta.name }}</strong></span>
+                        </span>
+                        <span class="text-[10px] text-gray-500">→</span>
+                    </button>
+                    {% endfor %}
+                </nav>
+            </div>
+        </div>
+
+        <div class="p-4 border-t border-white/10 bg-gray-900/60">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-indigo-600/30 border border-indigo-500/40 flex items-center justify-center text-xs font-bold text-indigo-300 uppercase">
+                        {{ username[:2] }}
+                    </div>
+                    <div>
+                        <p class="text-xs font-bold text-white leading-tight">{{ username }}</p>
+                        <p class="text-[10px] text-emerald-400">● Authorized Analyst</p>
+                    </div>
+                </div>
+                <a href="/logout" class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 text-xs font-semibold transition">Logout</a>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ==========================================
+         MAIN CONTENT AREA
+         ========================================== -->
+    <main class="flex-1 flex flex-col min-w-0">
+        <!-- Top Admin Bar -->
+        <header class="bg-[#111827]/90 backdrop-blur-md border-b border-white/10 px-6 py-4 sticky top-0 z-20 flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h2 id="header-title" class="text-lg font-extrabold text-white tracking-tight">
+                    48-Hour Match Analyser & Prediction Engine
+                </h2>
+                <p id="header-subtitle" class="text-xs text-gray-400 mt-0.5">
+                    Scanning England, Spain, Italy, Germany, Turkey & Netherlands • Poisson + Last-5 Form Model
+                </p>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gray-900/90 border border-white/10 text-xs">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 badge-pulse"></span>
+                    <span class="text-gray-400">Free Live ESPN Feed</span>
+                </div>
+                <button
+                    onclick="forceRefreshCurrentView()"
+                    id="btn-refresh-live"
+                    class="px-3.5 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 text-xs font-semibold transition flex items-center gap-1.5"
+                >
+                    <span>🔄</span>
+                    <span>Refresh Live Data</span>
+                </button>
+            </div>
+        </header>
+
+        <div class="p-6 space-y-6 flex-1">
+
+            <!-- KPI Summary Row -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="glass-card rounded-2xl p-4 border border-white/10">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-gray-400">Matches Analysed</span>
+                        <span class="text-lg">📅</span>
+                    </div>
+                    <p id="kpi-total-matches" class="text-2xl font-extrabold text-white mt-1">--</p>
+                    <p id="kpi-window-note" class="text-[11px] text-indigo-400 mt-0.5">Next 48 Hours Window</p>
+                </div>
+
+                <div class="glass-card rounded-2xl p-4 border border-white/10">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-gray-400">High-Confidence Bankers</span>
+                        <span class="text-lg">🔥</span>
+                    </div>
+                    <p id="kpi-value-count" class="text-2xl font-extrabold text-emerald-400 mt-1">--</p>
+                    <p class="text-[11px] text-gray-400 mt-0.5">Above confidence threshold</p>
+                </div>
+
+                <div class="glass-card rounded-2xl p-4 border border-white/10">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-gray-400">Top Pick of the Day</span>
+                        <span class="text-lg">🏆</span>
+                    </div>
+                    <p id="kpi-top-pick" class="text-sm font-bold text-white mt-1.5 truncate">Loading analysis...</p>
+                    <p id="kpi-top-pick-sub" class="text-[11px] text-emerald-400 mt-0.5">--</p>
+                </div>
+
+                <div class="glass-card rounded-2xl p-4 border border-white/10">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-gray-400">Saved Watchlist Picks</span>
+                        <span class="text-lg">📋</span>
+                    </div>
+                    <p id="kpi-watchlist-total" class="text-2xl font-extrabold text-amber-400 mt-1">0</p>
+                    <p id="kpi-watchlist-winrate" class="text-[11px] text-gray-400 mt-0.5">Track your bet slip</p>
+                </div>
+            </div>
+
+            <!-- ==========================================
+                 VIEW 1: 48-HOUR MATCH ANALYSER MODULE
+                 ========================================== -->
+            <section id="view-analyse" class="space-y-5">
+                <div class="glass-card rounded-2xl p-4 border border-white/10 flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-gray-400 mr-1">Time Window:</span>
+                        <button onclick="setAnalyseWindow(48)" id="btn-win-48" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow">
+                            Next 48 Hours
+                        </button>
+                        <button onclick="setAnalyseWindow(72)" id="btn-win-72" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-gray-800/80 text-gray-300 hover:text-white">
+                            Next 72 Hours
+                        </button>
+                        <button onclick="setAnalyseWindow(168)" id="btn-win-168" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-gray-800/80 text-gray-300 hover:text-white">
+                            Next 7 Days (Full Round)
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3">
+                        <label class="text-xs font-semibold text-gray-400">Filter League:</label>
+                        <select
+                            id="analyse-league-filter"
+                            onchange="loadAnalyseModule(false)"
+                            class="px-3 py-1.5 rounded-xl bg-gray-900 border border-gray-700 text-xs font-semibold text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        >
+                            <option value="">All 6 Top European Leagues</option>
+                            {% for lid, lmeta in leagues.items() %}
+                            <option value="{{ lid }}">{{ lmeta.flag }} {{ lmeta.country }} - {{ lmeta.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div id="analyse-expanded-banner" class="hidden p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <span class="text-xl">💡</span>
+                        <div>
+                            <p class="text-xs font-bold text-amber-300">No matches kick off strictly within the next 48 hours</p>
+                            <p class="text-[11px] text-amber-200/80">We automatically loaded the next scheduled round of European fixtures below so you can prepare your predictions ahead of kickoff.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="analyse-matches-container" class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                </div>
+            </section>
+
+
+            <!-- ==========================================
+                 VIEW 2: LEAGUE STANDINGS & HOME/AWAY SPLITS
+                 ========================================== -->
+            <section id="view-standings" class="hidden space-y-5">
+                <div class="glass-card rounded-2xl p-5 border border-white/10 flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <span id="standings-league-flag" class="text-3xl">🏴󠁧󠁢󠁥󠁮󠁧󠁿</span>
+                        <div>
+                            <h3 id="standings-league-title" class="text-lg font-extrabold text-white">Premier League</h3>
+                            <p id="standings-league-meta" class="text-xs text-gray-400">Season Standings • Avg Goals/Match: --</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 bg-gray-900/90 p-1 rounded-xl border border-white/10">
+                        <button onclick="switchStandingsTab('overall')" id="tab-st-overall" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white">
+                            Overall Table
+                        </button>
+                        <button onclick="switchStandingsTab('home')" id="tab-st-home" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-gray-400 hover:text-white">
+                            🏠 Home Split
+                        </button>
+                        <button onclick="switchStandingsTab('away')" id="tab-st-away" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-gray-400 hover:text-white">
+                            ✈️ Away Split
+                        </button>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-2xl border border-white/10 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-white/10 bg-gray-900/80 text-[11px] font-bold uppercase tracking-wider text-gray-400">
+                                    <th class="py-3.5 px-4 w-12">#</th>
+                                    <th class="py-3.5 px-4">Club</th>
+                                    <th class="py-3.5 px-3 text-center">MP</th>
+                                    <th class="py-3.5 px-3 text-center text-emerald-400">W</th>
+                                    <th class="py-3.5 px-3 text-center text-amber-400">D</th>
+                                    <th class="py-3.5 px-3 text-center text-rose-400">L</th>
+                                    <th class="py-3.5 px-3 text-center">GF</th>
+                                    <th class="py-3.5 px-3 text-center">GA</th>
+                                    <th class="py-3.5 px-3 text-center">GD</th>
+                                    <th class="py-3.5 px-3 text-center">PPG</th>
+                                    <th class="py-3.5 px-3 text-center">Avg GF/GA</th>
+                                    <th class="py-3.5 px-4 text-center font-extrabold text-white">PTS</th>
+                                    <th class="py-3.5 px-4 text-right">Last 5 Form</th>
+                                </tr>
+                            </thead>
+                            <tbody id="standings-table-body" class="divide-y divide-white/5 text-xs">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==========================================
+                 VIEW 3: VALUE BETS / BANKER FINDER MODULE
+                 ========================================== -->
+            <section id="view-bankers" class="hidden space-y-5">
+                <div class="glass-card rounded-2xl p-5 border border-white/10 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+                            <span>🔥</span>
+                            <span>High-Confidence Value Bets & Bankers</span>
+                        </h3>
+                        <p class="text-xs text-gray-400 mt-0.5">
+                            Automatically filters upcoming European fixtures for markets exceeding your confidence threshold.
+                        </p>
+                    </div>
+                    <span id="bankers-threshold-pill" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
+                        Threshold: ≥ 65%
+                    </span>
+                </div>
+
+                <div id="bankers-list-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                </div>
+            </section>
+
+
+            <!-- ==========================================
+                 VIEW 4: CUSTOM H2H MATCH SIMULATOR
+                 ========================================== -->
+            <section id="view-simulator" class="hidden space-y-5">
+                <div class="glass-card rounded-2xl p-6 border border-white/10">
+                    <h3 class="text-base font-extrabold text-white mb-1 flex items-center gap-2">
+                        <span>⚔️</span>
+                        <span>Custom Head-to-Head Match Simulator (Sandbox)</span>
+                    </h3>
+                    <p class="text-xs text-gray-400 mb-5">
+                        Select any two teams across the 6 European leagues to simulate a virtual fixture using live Season Splits + Last 5 Games Form.
+                    </p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="p-4 rounded-xl bg-gray-900/80 border border-white/10 space-y-3">
+                            <span class="px-2.5 py-1 rounded-md bg-indigo-500/20 text-indigo-300 text-[11px] font-bold uppercase">
+                                🏠 Home Team
+                            </span>
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Select League</label>
+                                <select id="sim-home-league" onchange="loadSimulatorTeams('home')" class="w-full px-3 py-2 rounded-xl bg-gray-800 border border-gray-700 text-xs text-white">
+                                    {% for lid, lmeta in leagues.items() %}
+                                    <option value="{{ lid }}">{{ lmeta.flag }} {{ lmeta.country }} - {{ lmeta.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Select Club</label>
+                                <select id="sim-home-team" class="w-full px-3 py-2 rounded-xl bg-gray-800 border border-gray-700 text-xs text-white">
+                                    <option value="">Loading teams...</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-xl bg-gray-900/80 border border-white/10 space-y-3">
+                            <span class="px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 text-[11px] font-bold uppercase">
+                                ✈️ Away Team
+                            </span>
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Select League</label>
+                                <select id="sim-away-league" onchange="loadSimulatorTeams('away')" class="w-full px-3 py-2 rounded-xl bg-gray-800 border border-gray-700 text-xs text-white">
+                                    {% for lid, lmeta in leagues.items() %}
+                                    <option value="{{ lid }}">{{ lmeta.flag }} {{ lmeta.country }} - {{ lmeta.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Select Club</label>
+                                <select id="sim-away-team" class="w-full px-3 py-2 rounded-xl bg-gray-800 border border-gray-700 text-xs text-white">
+                                    <option value="">Loading teams...</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 flex justify-end">
+                        <button
+                            onclick="runCustomSimulation()"
+                            id="btn-run-sim"
+                            class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-500 hover:to-emerald-500 text-white font-bold text-xs shadow-lg shadow-indigo-600/25 transition"
+                        >
+                            ⚡ Simulate Match & Compute Probabilities
+                        </button>
+                    </div>
+                </div>
+
+                <div id="simulator-result-container"></div>
+            </section>
+
+            <!-- ==========================================
+                 VIEW 5: BET SLIP / WATCHLIST TRACKER
+                 ========================================== -->
+            <section id="view-watchlist" class="hidden space-y-5">
+                <div class="glass-card rounded-2xl p-5 border border-white/10 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+                            <span>📋</span>
+                            <span>Saved Bet Slip & Prediction Watchlist</span>
+                        </h3>
+                        <p class="text-xs text-gray-400 mt-0.5">
+                            Stored locally in <code class="text-indigo-300">data/watchlist.json</code> • Track Pending, Won, and Lost picks.
+                        </p>
+                    </div>
+                    <div id="watchlist-stats-summary" class="flex items-center gap-3 text-xs">
+                    </div>
+                </div>
+
+                <div id="watchlist-items-container" class="space-y-3">
+                </div>
+            </section>
+
+
+            <!-- ==========================================
+                 VIEW 6: ADMIN PANEL SETTINGS & MODEL WEIGHTS
+                 ========================================== -->
+            <section id="view-admin" class="hidden space-y-5">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="glass-card rounded-2xl p-6 border border-white/10 space-y-4">
+                        <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+                            <span>⚙️</span>
+                            <span>Poisson & Form Prediction Engine Weights</span>
+                        </h3>
+                        <p class="text-xs text-gray-400">
+                            Customize how the prediction model balances full-season Home/Away stats against Last 5 Games momentum.
+                        </p>
+
+                        <div class="space-y-4 pt-2">
+                            <div>
+                                <div class="flex justify-between text-xs font-semibold mb-1">
+                                    <span class="text-gray-300">Season Home/Away Split Weight</span>
+                                    <span id="lbl-season-weight" class="text-indigo-400">{{ (settings.model.season_weight * 100)|int }}%</span>
+                                </div>
+                                <input
+                                    type="range"
+                                    id="inp-season-weight"
+                                    min="10"
+                                    max="90"
+                                    step="5"
+                                    value="{{ (settings.model.season_weight * 100)|int }}"
+                                    oninput="syncWeightSliders(this.value)"
+                                    class="w-full accent-indigo-500"
+                                />
+                            </div>
+
+                            <div>
+                                <div class="flex justify-between text-xs font-semibold mb-1">
+                                    <span class="text-gray-300">Last 5 Games Form Momentum Weight</span>
+                                    <span id="lbl-form-weight" class="text-emerald-400">{{ (settings.model.form_weight * 100)|int }}%</span>
+                                </div>
+                                <input
+                                    type="range"
+                                    id="inp-form-weight"
+                                    min="10"
+                                    max="90"
+                                    step="5"
+                                    value="{{ (settings.model.form_weight * 100)|int }}"
+                                    disabled
+                                    class="w-full accent-emerald-500 opacity-70"
+                                />
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                                <div>
+                                    <label class="block text-xs font-semibold text-gray-300 mb-1">
+                                        Home Advantage xG Multiplier
+                                    </label>
+                                    <input
+                                        type="number"
+                                        id="inp-home-boost"
+                                        step="0.01"
+                                        min="1.00"
+                                        max="1.35"
+                                        value="{{ settings.model.home_advantage_boost }}"
+                                        class="w-full px-3 py-2 rounded-xl bg-gray-900 border border-gray-700 text-xs text-white"
+                                    />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-gray-300 mb-1">
+                                        Value Bet Confidence Threshold (%)
+                                    </label>
+                                    <input
+                                        type="number"
+                                        id="inp-conf-threshold"
+                                        step="1.0"
+                                        min="50"
+                                        max="90"
+                                        value="{{ settings.model.high_confidence_threshold }}"
+                                        class="w-full px-3 py-2 rounded-xl bg-gray-900 border border-gray-700 text-xs text-white"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    <div class="glass-card rounded-2xl p-6 border border-white/10 space-y-5 flex flex-col justify-between">
+                        <div class="space-y-4">
+                            <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+                                <span>🔐</span>
+                                <span>Authorized Code Usernames (No DB)</span>
+                            </h3>
+                            <p class="text-xs text-gray-400">
+                                Comma-separated usernames allowed to log in through the access gate.
+                            </p>
+                            <input
+                                type="text"
+                                id="inp-allowed-users"
+                                value="{{ settings.allowed_users | join(', ') }}"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-xs font-mono text-emerald-300"
+                            />
+
+                            <div class="p-4 rounded-xl bg-gray-900/90 border border-white/10 flex items-center justify-between">
+                                <div>
+                                    <p class="text-xs font-bold text-white">Local JSON API Cache</p>
+                                    <p id="admin-cache-meta" class="text-[11px] text-gray-400">
+                                        Cached Entries: {{ cache_status.entries }} • Last Updated: {{ cache_status.last_updated }}
+                                    </p>
+                                </div>
+                                <button
+                                    onclick="clearServerCache()"
+                                    class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-semibold transition"
+                                >
+                                    🗑️ Clear Cache
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="pt-4 border-t border-white/10 flex justify-end">
+                            <button
+                                onclick="saveAdminSettings()"
+                                class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg shadow-indigo-600/25 transition"
+                            >
+                                💾 Save Admin Settings & Recalculate
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- ==========================================
+         MODAL: TEAM LAST 5 GAMES INSPECTOR
+         ========================================== -->
+    <div id="team-form-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="glass-card rounded-2xl max-w-lg w-full p-6 border border-white/15 space-y-4">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                <div>
+                    <h4 id="modal-team-name" class="text-base font-extrabold text-white">Team Form</h4>
+                    <p class="text-xs text-gray-400">Last 5 Completed Matches Breakdown</p>
+                </div>
+                <button onclick="closeTeamFormModal()" class="text-gray-400 hover:text-white text-lg font-bold px-2">✕</button>
+            </div>
+            <div id="modal-team-body" class="space-y-3 text-xs">
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-notification" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-xl glass-card border border-emerald-500/40 text-xs font-semibold text-white shadow-2xl">
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
+
+                    </div>
