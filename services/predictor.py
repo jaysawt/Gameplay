@@ -344,6 +344,7 @@ def _build_match_recommendations_and_insights(
             "probability": round(best_bet_prob, 1),
         },
         "insights": insights,
+    }
 
 
 def _find_team_in_standings(
@@ -438,8 +439,6 @@ async def analyse_single_match(
         },
         "markets": markets,
         "prediction": recs,
-    }
-
     }
 
 

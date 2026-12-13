@@ -86,6 +86,17 @@ def _extract_stat(stats_list: List[Dict[str, Any]], names: List[str], default: f
     """Helper to extract a numeric stat from ESPN's standings stat array."""
     name_set = {n.lower() for n in names}
     for s in stats_list:
+        s_name = str(s.get("name", "")).lower()
+        s_type = str(s.get("type", "")).lower()
+        s_abbr = str(s.get("abbreviation", "")).lower()
+        if s_name in name_set or s_type in name_set or s_abbr in name_set:
+            val = s.get("value")
+            if val is not None:
+                try:
+                    return float(val)
+                except (ValueError, TypeError):
+                    pass
+    return default
 
 
 async def fetch_league_standings(league_id: str, force_refresh: bool = False) -> Dict[str, Any]:
@@ -255,6 +266,8 @@ async def fetch_league_standings(league_id: str, force_refresh: bool = False) ->
     }
 
     CacheManager.set(cache_key, result)
+    
+    return result
 
 
 async def fetch_team_last_5_matches(
@@ -383,7 +396,8 @@ async def fetch_team_last_5_matches(
         "over_2_5_rate": round((o25_count / count) * 100, 1),
     }
 
-
+    CacheManager.set(cache_key, summary)
+    return summary
 
 def _parse_score(score_obj: Any) -> Optional[int]:
     if score_obj is None:
@@ -572,24 +586,3 @@ async def fetch_upcoming_fixtures(
         "auto_expanded_to_next_round": auto_expanded,
         "matches": selected_matches,
     }
-
-    CacheManager.set(cache_key, summary)
-    return summary
-
-    return result
-
-        away_l = int(_extract_stat(stats, ["awaylosses", "roadlosses"], default=0))
-        away_gf = int(_extract_stat(stats, ["awaypointsfor", "roadpointsfor"], default=0))
-        away_ga = int(_extract_stat(stats, ["awaypointsagainst", "roadpointsagainst"], default=0))
-
-        s_name = str(s.get("name", "")).lower()
-        s_type = str(s.get("type", "")).lower()
-        s_abbr = str(s.get("abbreviation", "")).lower()
-        if s_name in name_set or s_type in name_set or s_abbr in name_set:
-            val = s.get("value")
-            if val is not None:
-                try:
-                    return float(val)
-                except (ValueError, TypeError):
-                    pass
-    return default

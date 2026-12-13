@@ -372,7 +372,8 @@ async function loadAnalyseModule(forceRefresh = false) {
                 Failed to run match analysis: ${err.message}
             </div>
         `;
-
+    }
+}
 
 function updateDashboardKpis(data) {
     document.getElementById("kpi-total-matches").textContent = data.total_analysed || 0;
@@ -525,9 +526,6 @@ function buildMatchPredictionCardHtml(m) {
                     </p>
                 </div>
             </div>
-
-    }
-}
 
             <div class="p-3.5 rounded-xl bg-gray-900/90 border border-white/10 space-y-2">
                 <div class="flex justify-between text-xs font-bold">
@@ -874,8 +872,6 @@ function renderWatchlistItems(items) {
         container.innerHTML = `<div class="p-8 text-center text-rose-400">Error loading watchlist</div>`;
     }
 }
-
-
 
 async function updateWatchlistItemStatus(itemId, status) {
     try {
