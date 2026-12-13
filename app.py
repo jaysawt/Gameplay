@@ -255,7 +255,7 @@ async def api_add_watchlist(payload: WatchlistItemPayload, request: Request):
     return {"items": items}
 
 
-@app.patch("/api/watchlist/{item_id}")
+@app.patch("/api/watchlist/{item_id:path}")
 async def api_update_watchlist_status(
     item_id: str, payload: WatchlistStatusUpdate, request: Request
 ):
@@ -264,7 +264,7 @@ async def api_update_watchlist_status(
     return {"items": items}
 
 
-@app.delete("/api/watchlist/{item_id}")
+@app.delete("/api/watchlist/{item_id:path}")
 async def api_delete_watchlist_item(item_id: str, request: Request):
     require_user_api(request)
     items = WatchlistManager.remove_item(item_id)
@@ -314,7 +314,7 @@ async def api_save_admin_settings(payload: AdminSettingsPayload, request: Reques
             "form_weight": fw,
             "home_advantage_boost": round(max(1.0, min(1.35, payload.home_advantage_boost)), 2),
             "high_confidence_threshold": round(
-                max(50.0, min(90.0, payload.high_confidence_threshold)), 1
+                max(20.0, min(95.0, payload.high_confidence_threshold)), 1
             ),
         },
     }

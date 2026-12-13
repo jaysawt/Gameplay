@@ -800,7 +800,12 @@ async function loadWatchlistView() {
         const resp = await fetch("/api/watchlist");
         const data = await resp.json();
         const items = data.items || [];
-
+        updateWatchlistCounters(items);
+        renderWatchlistItems(items);
+    } catch (err) {
+        container.innerHTML = `<div class="p-8 text-center text-rose-400">Error loading watchlist</div>`;
+    }
+}
 
 function renderWatchlistItems(items) {
     const container = document.getElementById("watchlist-items-container");
@@ -866,13 +871,6 @@ function renderWatchlistItems(items) {
         .join("");
 }
 
-        updateWatchlistCounters(items);
-        renderWatchlistItems(items);
-    } catch (err) {
-        container.innerHTML = `<div class="p-8 text-center text-rose-400">Error loading watchlist</div>`;
-    }
-}
-
 async function updateWatchlistItemStatus(itemId, status) {
     try {
         const resp = await fetch(`/api/watchlist/${encodeURIComponent(itemId)}`, {
@@ -880,9 +878,11 @@ async function updateWatchlistItemStatus(itemId, status) {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ status }),
         });
+        if (!resp.ok) throw new Error("Server error");
         const data = await resp.json();
         updateWatchlistCounters(data.items || []);
         renderWatchlistItems(data.items || []);
+        showToast(`✅ Marked pick as ${status}!`);
     } catch (err) {
         showToast("Failed to update status");
     }

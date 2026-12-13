@@ -266,6 +266,7 @@ async def fetch_league_standings(league_id: str, force_refresh: bool = False) ->
     }
 
     CacheManager.set(cache_key, result)
+    return result
     
     return result
 
@@ -399,6 +400,9 @@ async def fetch_team_last_5_matches(
     CacheManager.set(cache_key, summary)
     return summary
 
+    CacheManager.set(cache_key, summary)
+    return summary
+
 def _parse_score(score_obj: Any) -> Optional[int]:
     if score_obj is None:
         return None
@@ -447,31 +451,39 @@ async def _fetch_league_scoreboard_window(
     league_id: str, start_dt: datetime, end_dt: datetime, force_refresh: bool = False
 ) -> List[Dict[str, Any]]:
     date_range_param = f"{start_dt.strftime('%Y%m%d')}-{end_dt.strftime('%Y%m%d')}"
-    cache_key = f"scoreboard_{league_id}_{date_range_param}"
+    cache_key = f"scoreboard_v2_{league_id}_{date_range_param}"
 
     if not force_refresh:
         cached = CacheManager.get(cache_key)
-        if cached is not None:
+        if cached:
             return cached
 
-    url = f"{ESPN_SCOREBOARD_URL.format(league_id=league_id)}?dates={date_range_param}&limit=100"
+    base_url = ESPN_SCOREBOARD_URL.format(league_id=league_id)
+    url_with_dates = f"{base_url}?dates={date_range_param}&limit=100"
     league_meta = LEAGUES[league_id]
     fixtures: List[Dict[str, Any]] = []
 
     try:
         async with httpx.AsyncClient(timeout=15.0, headers=HEADERS, follow_redirects=True) as client:
-            resp = await client.get(url)
-            if resp.status_code == 200:
-                data = resp.json()
-                events = data.get("events", [])
-                for ev in events:
-                    parsed = _parse_scoreboard_event(ev, league_id, league_meta)
-                    if parsed:
-                        fixtures.append(parsed)
+            resp = await client.get(url_with_dates)
+            events = resp.json().get("events", []) if resp.status_code == 200 else []
+
+            # If date range returned 0 events (e.g. system clock set to 2026 or mid-week break),
+            # fall back to ESPN's default active matchweek scoreboard for that league
+            if not events:
+                resp_default = await client.get(base_url)
+                if resp_default.status_code == 200:
+                    events = resp_default.json().get("events", [])
+
+            for ev in events:
+                parsed = _parse_scoreboard_event(ev, league_id, league_meta)
+                if parsed:
+                    fixtures.append(parsed)
     except Exception:
         pass
 
-    CacheManager.set(cache_key, fixtures)
+    if fixtures:
+        CacheManager.set(cache_key, fixtures)
     return fixtures
 
 
@@ -546,7 +558,7 @@ async def fetch_upcoming_fixtures(
     force_refresh: bool = False,
 ) -> Dict[str, Any]:
     now_utc = datetime.now(timezone.utc)
-    start_window = now_utc - timedelta(hours=3)
+    start_window = now_utc - timedelta(hours=6)
     query_end = now_utc + timedelta(days=8)
 
     target_leagues = [league_filter] if (league_filter and league_filter in LEAGUES) else list(LEAGUES.keys())
@@ -557,32 +569,35 @@ async def fetch_upcoming_fixtures(
     ]
     results = await asyncio.gather(*tasks)
 
-    all_upcoming: List[Dict[str, Any]] = []
+    all_fetched: List[Dict[str, Any]] = []
     for league_fixtures in results:
         for match in league_fixtures:
-            if not include_today_completed and match["state"] == "post":
-                continue
-            if match["hours_until"] < -3.0:
-                continue
-            all_upcoming.append(match)
+            all_fetched.append(match)
 
-    all_upcoming.sort(key=lambda m: m["kickoff_utc"])
+    all_fetched.sort(key=lambda m: m["kickoff_utc"])
 
     strict_window_matches = [
-        m for m in all_upcoming if -3.0 <= m["hours_until"] <= float(hours_ahead)
+        m for m in all_fetched
+        if m["state"] != "post" and -6.0 <= m["hours_until"] <= float(hours_ahead)
     ]
 
     auto_expanded = False
     selected_matches = strict_window_matches
 
-    if not selected_matches and all_upcoming:
-        selected_matches = all_upcoming[:18]
+    if not selected_matches:
+        unplayed = [m for m in all_fetched if m["state"] != "post"]
+        if unplayed:
+            selected_matches = unplayed[:24]
+            auto_expanded = True
+
+    if not selected_matches and all_fetched:
+        selected_matches = all_fetched[-24:]
         auto_expanded = True
 
     return {
         "requested_hours": hours_ahead,
-        "strict_48h_count": len([m for m in all_upcoming if -3.0 <= m["hours_until"] <= 48.0]),
-        "total_found_in_window": len(strict_window_matches),
+        "strict_48h_count": len(strict_window_matches),
+        "total_found_in_window": len(selected_matches),
         "auto_expanded_to_next_round": auto_expanded,
         "matches": selected_matches,
     }

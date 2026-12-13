@@ -9,7 +9,7 @@ venv/
 env/
 
 # Local runtime cache & temporary logs
-data/cache.json
+data/
 *.log
 test_step2.txt
 install_log.txt
