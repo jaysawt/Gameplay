@@ -902,6 +902,98 @@ async function deleteWatchlistItem(itemId) {
     }
 }
 
+async function exportWatchlistToPdf() {
+    try {
+        const resp = await fetch("/api/watchlist");
+        const data = await resp.json();
+        const items = data.items || [];
+
+        if (items.length === 0) {
+            showToast("⚠️ Your Watchlist is empty! Save at least one pick before exporting to PDF.");
+            return;
+        }
+
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+            showToast("❌ PDF library failed to load. Check your internet connection.");
+            return;
+        }
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
+
+        const won = items.filter((x) => x.status === "Won").length;
+        const lost = items.filter((x) => x.status === "Lost").length;
+        const pending = items.filter((x) => x.status === "Pending").length;
+        const settled = won + lost;
+        const hitRate = settled > 0 ? `${Math.round((won / settled) * 100)}%` : "N/A";
+        const nowStr = new Date().toLocaleString();
+
+        // Dark Header Banner
+        doc.setFillColor(17, 24, 39);
+        doc.rect(0, 0, doc.internal.pageSize.getWidth(), 82, "F");
+
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(18);
+        doc.setFont("helvetica", "bold");
+        doc.text("ProFootball AI • Bet Slip & Watchlist Report", 40, 36);
+
+        doc.setTextColor(156, 163, 175);
+        doc.setFontSize(10);
+        doc.setFont("helvetica", "normal");
+        doc.text(`Generated: ${nowStr}   |   Total Picks: ${items.length}   |   Won: ${won}   |   Lost: ${lost}   |   Pending: ${pending}   |   Hit Rate: ${hitRate}`, 40, 58);
+
+        // Build Table Rows
+        const tableRows = items.map((item, idx) => [
+            idx + 1,
+            item.league_name || "-",
+            `${item.home_team} vs ${item.away_team}`,
+            item.kickoff_display || "-",
+            item.picked_market || "-",
+            `${item.probability}%`,
+            item.status || "Pending",
+        ]);
+
+        doc.autoTable({
+            startY: 100,
+            head: [["#", "Competition / League", "Matchup (Home vs Away)", "Kickoff (UTC)", "Recommended Pick", "Confidence", "Status"]],
+            body: tableRows,
+            theme: "grid",
+            headStyles: {
+                fillColor: [79, 70, 229],
+                textColor: [255, 255, 255],
+                fontStyle: "bold",
+                fontSize: 10,
+            },
+            bodyStyles: {
+                fontSize: 9.5,
+                textColor: [31, 41, 55],
+            },
+            alternateRowStyles: {
+                fillColor: [243, 244, 246],
+            },
+            didParseCell: function (cellData) {
+                if (cellData.section === "body" && cellData.column.index === 6) {
+                    const statusVal = cellData.cell.raw;
+                    cellData.cell.styles.fontStyle = "bold";
+                    if (statusVal === "Won") {
+                        cellData.cell.styles.textColor = [5, 150, 105];
+                    } else if (statusVal === "Lost") {
+                        cellData.cell.styles.textColor = [225, 29, 72];
+                    } else {
+                        cellData.cell.styles.textColor = [217, 119, 6];
+                    }
+                }
+            },
+        });
+
+        const dateSlug = new Date().toISOString().slice(0, 10);
+        doc.save(`ProFootball_Watchlist_${dateSlug}.pdf`);
+        showToast("📄 Watchlist PDF exported successfully!");
+    } catch (err) {
+        showToast(`❌ Failed to export PDF: ${err.message}`);
+    }
+}
+
 // ==========================================
 // ADMIN SETTINGS & LIVE REFRESH CONTROLS
 // ==========================================

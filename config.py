@@ -72,6 +72,30 @@ LEAGUES = {
         "flag": "🇳🇱",
         "badge_color": "#002e62",
         "avg_goals_default": 3.10
+    },
+    "uefa.champions": {
+        "id": "uefa.champions",
+        "name": "Champions League",
+        "country": "UEFA",
+        "flag": "🏆",
+        "badge_color": "#0e1e5b",
+        "avg_goals_default": 2.95
+    },
+    "uefa.europa": {
+        "id": "uefa.europa",
+        "name": "Europa League",
+        "country": "UEFA",
+        "flag": "🟠",
+        "badge_color": "#f37021",
+        "avg_goals_default": 2.85
+    },
+    "uefa.europa.conf": {
+        "id": "uefa.europa.conf",
+        "name": "Conference League",
+        "country": "UEFA",
+        "flag": "🟢",
+        "badge_color": "#00b140",
+        "avg_goals_default": 2.80
     }
 }
 
